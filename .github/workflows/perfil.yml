@@ -8,19 +8,26 @@ on:
     paths: ["*.zip"]
 permissions:
   contents: write
+concurrency:
+  group: perfil
+  cancel-in-progress: false
 jobs:
   perfil:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Descompactar o zip
         run: |
           shopt -s nullglob
-          for z in github-perfil*.zip; do
+          for z in *perfil*.zip; do
             tmp=$(mktemp -d)
             unzip -q "$z" -d "$tmp"
-            rm -rf "$tmp"/nicoleanny37-dot/.github
-            cp -r "$tmp"/nicoleanny37-dot/. .
+            src="$tmp"
+            [ -d "$tmp/nicoleanny37-dot" ] && src="$tmp/nicoleanny37-dot"
+            rm -rf "$src/.github"
+            cp -r "$src"/. .
             rm "$z"
           done
       - name: Atualizar estatisticas
@@ -33,4 +40,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || (git commit -m "atualiza perfil" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "atualiza perfil"
+          git pull --rebase
+          git push
